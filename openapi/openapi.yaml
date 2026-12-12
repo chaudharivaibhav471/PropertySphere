@@ -1,0 +1,27 @@
+openapi: 3.0.3
+info: {title: PropertySphere API, version: 1.0.0, description: Educational property and rental lifecycle API}
+servers: [{url: 'http://localhost:4030'}]
+paths:
+  /health:
+    get: {summary: API health, responses: {'200': {description: Healthy}}}
+  /api/v1/auth/login:
+    post:
+      summary: Demo sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, password], properties: {email: {type: string, format: email}, password: {type: string, minLength: 8}}}
+      responses: {'200': {description: JWT and demo user}, '400': {description: Validation error}, '401': {description: Invalid credentials}}
+  /api/v1/properties:
+    get: {summary: List properties and units, responses: {'200': {description: Property collection}}}
+    post: {summary: Create property, security: [{bearerAuth: []}], responses: {'201': {description: Created}, '403': {description: Forbidden}}}
+  /api/v1/applications:
+    post: {summary: Submit tenant application, security: [{bearerAuth: []}], responses: {'201': {description: Submitted}, '409': {description: Duplicate application}}}
+  /api/v1/leases:
+    post: {summary: Create draft lease, security: [{bearerAuth: []}], responses: {'201': {description: Draft lease created}, '409': {description: Not approved or overlapping active lease}}}
+  /api/v1/maintenance:
+    post: {summary: Create maintenance request, security: [{bearerAuth: []}], responses: {'201': {description: Request created}}}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}

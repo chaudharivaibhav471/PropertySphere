@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: propertysphere
+      POSTGRES_USER: propertysphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+    ports: ["5460:5432"]
+    volumes: ["propertysphere_pg:/var/lib/postgresql/data", "./db/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U propertysphere -d propertysphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6410:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./apps/api
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgres://propertysphere:${POSTGRES_PASSWORD:-local_dev_only}@postgres:5432/propertysphere
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-deploy-123456}
+      REDIS_URL: redis://redis:6379
+    ports: ["4030:4000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  analytics:
+    build: ./services/analytics
+    ports: ["8030:8000"]
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4030/api/v1
+    ports: ["3030:3000"]
+    depends_on: [api]
+volumes:
+  propertysphere_pg:
